@@ -1,7 +1,120 @@
-<%= javascript_include_tag 'issue_charts.js', :plugin => 'issue_charts' %>
+<% content_for :header_tags do %>
+  <%= javascript_include_tag 'https://cdn.jsdelivr.net/npm/chart.js' %>
+  <%= javascript_include_tag 'https://cdn.jsdelivr.net/npm/chartkick@5.0.1/dist/chartkick.js' %>
+  <script>
+    if (typeof Chart !== 'undefined' && typeof Chartkick !== 'undefined') {
+      Chartkick.use(Chart);
+    } else {
+      console.warn("Chart.js or Chartkick not loaded");
+    }
+  </script>
+  <%= javascript_include_tag 'issue_charts.js', plugin: 'issue_charts' %>
+<% end %>
 
-<h2>New chart</h2>
+<h2 class="chart-new-title"><%= l(:label_new_chart) %></h2>
 
-<div id="chart_options">
-  <%= render partial: 'chart_options' %>
-</div>
+<%= error_messages_for @chart %>
+
+<%= form_with model: @chart,
+              url: project_charts_path(@project),
+              local: true,
+              html: { id: 'chart-form' } do |f| %>
+
+  <div id="chart-options"
+       data-update-url="<%= update_options_project_charts_path(@project) %>">
+
+    <div class="field">
+      <%= f.label :name, l(:field_name) %>
+      <%= f.text_field :name, id: 'name_field', value: @chart.name.presence || '', autocomplete: 'off' %>
+    </div>
+
+    <div class="field">
+      <%= f.label :chart_type, l(:label_chart_type) %>
+      <%= f.select :chart_type,
+                   [
+                     [l(:label_line_chart),   t(:value_chart_type_line)],
+                     [l(:label_area_chart),   t(:value_chart_type_area)],
+                     [l(:label_column_chart), t(:value_chart_type_column)],
+                     [l(:label_bar_chart),    t(:value_chart_type_bar)],
+                     [l(:label_pie_chart),    t(:value_chart_type_pie)]
+                   ],
+                   { include_blank: l(:label_none), selected: @chart.chart_type },
+                   { id: 'chart_type_select' } %>
+    </div>
+
+    <!-- ✅ 改成多選 tracker_ids -->
+    <div class="field">
+      <%= f.label :tracker_ids, l(:label_tracker) %>
+      <%= f.select :tracker_ids,
+                   options_for_select(
+                     [[l(:label_tracker_all), 'ALL']] + Tracker.all.map { |t| [t.name, t.id.to_s] },
+                     @chart.tracker_ids
+                   ),
+                   {},
+                   multiple: true,
+                   size: Tracker.count + 1,
+                   id: 'tracker_select' %>
+    </div>
+
+    <div class="field">
+      <%= f.label :group_by_field, l(:label_group_by) %>
+      <% group_options = group_by_field_options_for_trackers(@chart.tracker_ids) %>
+      <%= f.select :group_by_field,
+                   group_options,
+                   { include_blank: l(:label_none), selected: @chart.group_by_field },
+                   { id: 'group_by_select' } %>
+    </div>
+
+    <div class="field">
+      <%= f.label :range_integer, l(:label_range) %>
+      <%= f.number_field :range_integer, min: 1,
+            id: 'range_field', value: @chart.range_integer.presence || 30 %>
+
+      <%= f.select :range_type,
+                   [
+                     [l(:label_day_plural),   'days'],
+                     [l(:label_month_plural), 'months'],
+                     [l(:label_year_plural),  'years']
+                   ],
+                   { include_blank: l(:label_none), selected: @chart.range_type },
+                   { id: 'date_range_type_select' } %>
+    </div>
+
+    <div class="field">
+      <%= f.label :issue_status, l(:label_issue_status_filter) %>
+      <%= f.select :issue_status,
+                   [
+                     [l(:label_status_all), '*'],
+                     [l(:label_status_o), 'o'],
+                     [l(:label_status_c), 'c']
+                   ],
+                   { include_blank: false, selected: @chart.issue_status },
+                   { id: 'issue_status_select' } %>
+    </div>
+
+    <div class="field">
+      <%= f.label :time, l(:label_time_type) %>
+      <%= f.select :time,
+                   [
+                     [l(:label_count), ''],
+                     [l(:label_estimated_hours), 'estimated_hours'],
+                     [l(:label_spent_time), 'spent_hours']
+                   ],
+                   { include_blank: false, selected: @chart.time },
+                   { id: 'time_tracking_select' } %>
+    </div>
+
+    <div class="field">
+      <%= f.label :is_public, l(:field_is_public) %>
+      <%= f.check_box :is_public, id: 'public_checkbox' %>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <%= f.submit l(:button_create), class: 'button-positive', title: l(:button_create) %>
+    <%= link_to l(:button_cancel),
+                project_charts_path(@project),
+                class: 'button',
+                title: l(:button_cancel) %>
+  </div>
+<% end %>

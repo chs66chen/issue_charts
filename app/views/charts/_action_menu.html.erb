@@ -1,3 +1,22 @@
-<div class="contextual">
-<%= link_to l(:label_new_chart), { :controller => 'charts', :action => 'new' }, :class => 'icon icon-add' if User.current.allowed_to?(:create_charts, @project) %>
-</div>
+<% if @project.present? %>
+  <% can_create_chart        = User.current.allowed_to?(:create_charts, @project) %>
+  <% can_create_public_chart = User.current.allowed_to?(:create_public_charts, @project) %>
+
+  <div class="contextual">
+    <% if can_create_chart %>
+      <%= link_to l(:label_new_chart),
+                  new_project_chart_path(@project),
+                  class: 'icon icon-add',
+                  title: l(:label_new_chart),
+                  aria: { label: l(:label_new_chart) } %>
+    <% end %>
+
+    <% if can_create_public_chart %>
+      <%= link_to l(:label_public_charts),
+                  new_project_chart_path(@project, chart: { is_public: true }),
+                  class: 'icon icon-globe',
+                  title: l(:label_public_charts),
+                  aria: { label: l(:label_public_charts) } %>
+    <% end %>
+  </div>
+<% end %>

@@ -1,37 +1,173 @@
 en:
-  label_charts: Charts
-  field_chart_type: Chart type
-  label_month_plural: months
-  label_year_plural: years
-  label_n_days:
-    one: "last 1 day"
-    other: "last %{count} days"
-  label_n_months:
-    one: "last 1 month"
-    other: "last %{count} months"
-  label_n_years:
-    one: "last 1 year"
-    other: "last %{count} years"
-  label_tracker_all: All trackers
-  label_new_chart: New chart
-  label_my_charts: My charts
-  label_public_charts: Public charts
-  label_line_chart: Line chart
-  label_pie_chart: Pie chart
-  label_column_chart: Column chart
-  label_bar_chart: Bar chart
-  label_area_chart: Area chart
-  label_created_vs_closed_issues: Created vs closed issues
+  # ----- Labels -----
+  label_charts: Issue Charts
+  label_new_chart: New Chart
+  label_new_public_chart: New Public Chart
+  label_my_charts: My Charts
+  label_public_charts: Public Charts
+  label_existing_charts: Existing Charts
+  label_chart_settings: Chart Settings
+  label_chart_preview: Chart Preview
+  label_chart_summary: Chart Summary
+  label_chart_group_summary: Group Summary
+  label_chart_total_issues: Total Issues
+  label_chart_total_hours: Total Hours
+  label_chart_total_estimated: Total Estimated Hours
+  label_chart_total_spent: Total Spent Hours
+  label_chart_export_csv: Export CSV
+  label_chart_export_pdf: Export PDF
+  label_chart_loading: Loading chart…
+  label_chart_error: Unable to display chart
+  label_project_not_found: Project not found
+  label_open_issues_plural: Open Issues
+  label_closed_issues_plural: Closed Issues
+  label_total: Total
+  label_issue_plural: Issues
+  label_issues_visibility_all: All Issues
+  label_no_data: No matching data found
+  label_disabled: Disabled
+  label_tracker_all: All Trackers
+  label_group_by: Group By
+  label_group_by_field: Grouping Field
+  label_range: Time Range
+  label_range_integer: Time Range (Value)
+  label_range_type: Time Unit
+  label_time_type: Time Type
+  label_issue_status: Issue Status
+  label_issue_status_filter: Issue Status Filter
+  label_estimated_hours: Estimated Hours
+  label_spent_time: Spent Time
+  label_count: Count
+  label_none: None
+  label_untitled_chart: Untitled Chart
+  label_no_status: No Status
+  label_no_subject: No Subject
+  label_unassigned: Unassigned
+  label_no_category: No Category
+  label_no_custom_value: No Custom Value
+  label_no_priority: No Priority
+  label_no_author: No Author
+  label_no_date: No Date
+  label_line_chart: Line Chart
+  label_area_chart: Area Chart
+  label_column_chart: Column Chart
+  label_bar_chart: Bar Chart
+  label_pie_chart: Pie Chart
+  label_created_vs_closed_issues: Created vs Closed
+  label_created_issues: Created Issues
+  label_closed_issues: Closed Issues
 
-  permission_view_charts: View charts
-  permission_create_charts: Create charts
-  permission_create_public_charts: Create public charts
-  permission_edit_charts: Edit charts
-  permission_edit_public_charts: Edit public charts
+  # ----- Fields -----
+  field_name: Name
+  field_chart_type: Chart Type
+  field_tracker_id: Tracker
+  field_group_by_field: Grouping Field
+  field_group_by_custom_field: Custom Grouping Field
+  field_range_integer: Time Range
+  field_range_type: Time Unit
+  field_issue_status: Issue Status
+  field_time: Time Type
+  field_is_public: Public
+  field_category: Category
+  field_created_on: Created On
+  field_id: ID
+  field_subject: Subject
+  field_status: Status
+  field_assigned_to: Assigned To
+  field_updated_on: Updated On
+
+  # ----- Chart Types -----
+  value_chart_type_line: line
+  value_chart_type_area: area
+  value_chart_type_column: column
+  value_chart_type_bar: bar
+  value_chart_type_pie: pie
+  value_created_vs_closed_issues: created_vs_closed
+
+  # ----- Time Units -----
+  label_day: Day
+  label_days: Days
+  label_day_plural: Days
+  label_month: Month
+  label_months: Months
+  label_month_plural: Months
+  label_year: Year
+  label_years: Years
+  label_year_plural: Years
+
+  label_n_days:
+    one: Yesterday
+    other: Last %{count} days
+  label_n_months:
+    one: Last month
+    other: Last %{count} months
+  label_n_years:
+    one: Last year
+    other: Last %{count} years
+
+  value_range_days: days
+  value_range_months: months
+  value_range_years: years
+
+  # ----- Status Filter -----
+  label_status_o: Open
+  label_status_c: Closed
+  label_status_all: All
+
+  value_issue_status_open: o
+  value_issue_status_closed: c
+  value_issue_status_all: "*"
+
+  # ----- Time Filter -----
+  value_time_estimated: estimated_hours
+  value_time_spent: spent_hours
+
+  # ----- Buttons -----
+  button_create: Create
+  button_cancel: Cancel
+  button_edit: Edit
+  button_delete: Delete
+  button_submit: Submit
+
+  # ----- Confirmation -----
+  text_are_you_sure: Are you sure you want to delete?
+
+  # ----- Notices -----
+  notice_chart_created: Chart created
+  notice_chart_updated: Chart updated
+  notice_chart_deleted: Chart deleted
+
+  # ----- Permissions -----
+  permission_view_charts: View Charts
+  permission_create_charts: Create Charts
+  permission_create_public_charts: Create Public Charts
+  permission_edit_charts: Edit Charts
+  permission_edit_public_charts: Edit Public Charts
+
+  # ----- Errors -----
+  charts:
+    error_loading_chart: "Error loading chart %{name}: %{message}"
+    error_loading_links: "Error loading chart links %{name}: %{message}"
+
+  # ----- Internal Values -----
+  value_tracker_all: "0"
+  value_group_by_status: status
+  value_group_by_priority: priority
+  label_chart_type: Chart Type
   
-  #references
-  field_range_integer: :label_in_the_past_days
-  field_issue_status: :label_issue_status
-  field_time: :label_time_tracking
-  field_group_by_field: :field_group_by
-  
+  button_export_csv: Export CSV
+  button_export_png: Export PNG
+  button_edit: Edit
+  button_delete: Delete
+  button_create: Create
+  button_cancel: Cancel
+  notice_chart_exported: Chart data exported successfully
+  label_chart_summary: Chart Summary
+  label_group_by: Group By
+  label_open_issues_plural: Open
+  label_closed_issues_plural: Closed
+  label_total: Total
+  label_no_data: No data
+  label_chart_error: Failed to load chart
+  text_are_you_sure: Are you sure you want to delete this chart?
+

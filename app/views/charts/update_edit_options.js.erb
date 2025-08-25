@@ -1,1 +1,16 @@
-$("#chart_options").html("<%= escape_javascript(render partial: 'chart_options') %>"); 
+<% content_for :footer do %>
+  <script>
+    $("#chart-options").html(
+      "<%= j( render partial: 'chart_options', locals: {
+        f: f_builder,
+        update_url: '<%= update_edit_options_project_chart_path(@chart.project, @chart) %>',
+        chart_type_options: <%= raw @chart_type_options.to_json %>,
+        tracker_options: <%= raw @tracker_options.to_json %>,
+        group_by_field_options: <%= raw @group_by_field_options.to_json %>,
+        range_type_options: <%= raw @range_type_options.to_json %>,
+        issue_status_options: <%= raw @issue_status_options.to_json %>,
+        time_options: <%= raw @time_options.to_json %>
+      }) %>"
+    );
+  </script>
+<% end %>

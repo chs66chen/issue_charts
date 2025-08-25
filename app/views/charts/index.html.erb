@@ -1,35 +1,123 @@
-<%= javascript_include_tag 'https://www.google.com/jsapi', 'chartkick' %>
+<% content_for :header_tags do %>
+  <%= stylesheet_link_tag 'issue_charts', plugin: 'issue_charts' %>
+  <%= javascript_include_tag 'issue_charts.js', plugin: 'issue_charts' %>
+<% end %>
 
-<%= render :partial => 'action_menu' %>
+<h2 class="chart-index-title"><%= l(:label_charts) %></h2>
 
-<h2><%= l(:label_my_charts) %></h2>
+<%= error_messages_for @chart %>
 
-  <div class="splitcontent" style="overflow:hidden;">
-    <% @my_charts.each do |chart| %>
-      <div class="<%= cycle("splitcontentleft", "splitcontentright") %>">
-        <h3><%= link_to chart.name, chart_path(chart) %></h3>
-        <%= Tracker.find(chart.tracker_id).name + ' ' + l(:label_issue_plural).downcase if chart.tracker_id > 0 %>
-        <%= l(:label_issues_visibility_all) if chart.tracker_id == 0 %>
-        <%= '(' + l(:label_n_days, count: chart.range_integer) + ')' if chart.range_type == 'days' %>
-        <%= '(' + l(:label_n_months, count: chart.range_integer) + ')' if chart.range_type == 'months' %>
-        <%= '(' + l(:label_n_years, count: chart.range_integer) + ')' if chart.range_type == 'years' %>
-        <%= render_chart(chart) %>
+<%= form_with model: @chart,
+              url: project_charts_path(@project),
+              local: true,
+              html: { id: 'chart-form' } do |f| %>
+  <fieldset>
+    <legend><%= l(:label_chart_settings) %></legend>
+
+    <div id="chart-options" data-update-url="<%= update_options_project_charts_path(@project) %>">
+
+      <!-- 🔹 Chart Name -->
+      <div class="field">
+        <%= f.label :name, l(:field_name) %>
+        <%= f.text_field :name, id: 'name_field', value: @chart.name.to_s, autocomplete: 'off' %>
       </div>
-    <% end %>
-  </div>
 
-<h2><%= l(:label_public_charts) %></h2>
-
-  <div class="splitcontent" style="overflow:hidden;">
-    <% @public_charts.each do |chart| %>
-      <div class="<%= cycle("splitcontentleft", "splitcontentright") %>">
-        <h3><%= link_to chart.name, chart_path(chart) %></h3>
-        <%= Tracker.find(chart.tracker_id).name + ' ' + l(:label_issue_plural).downcase if chart.tracker_id > 0 %>
-        <%= l(:label_issues_visibility_all) if chart.tracker_id == 0 %>
-        <%= '(' + l(:label_n_days, count: chart.range_integer) + ')' if chart.range_type == 'days' %>
-        <%= '(' + l(:label_n_months, count: chart.range_integer) + ')' if chart.range_type == 'months' %>
-        <%= '(' + l(:label_n_years, count: chart.range_integer) + ')' if chart.range_type == 'years' %>
-        <%= render_chart(chart) %>
+      <!-- 🔹 Chart Type -->
+      <div class="field">
+        <%= f.label :chart_type, l(:label_chart_type) %>
+        <%= f.select :chart_type, [
+          [l(:label_line_chart),   t(:value_chart_type_line)],
+          [l(:label_area_chart),   t(:value_chart_type_area)],
+          [l(:label_column_chart), t(:value_chart_type_column)],
+          [l(:label_bar_chart),    t(:value_chart_type_bar)],
+          [l(:label_pie_chart),    t(:value_chart_type_pie)]
+        ], { include_blank: l(:label_none) }, { id: 'chart_type_select' } %>
       </div>
+
+      <!-- 🔹 Tracker IDs (jsonb array) -->
+      <div class="field">
+        <%= f.label :tracker_ids, l(:label_tracker_plural) %>
+        <% tracker_options = [[l(:label_tracker_all), 'ALL']] + Tracker.all.map { |t| [t.name, t.id.to_s] } %>
+        <%= f.select :tracker_ids,
+                     options_for_select(tracker_options, Array(@chart.tracker_ids)),
+                     {},
+                     multiple: true,
+                     size: tracker_options.size,
+                     id: 'tracker_select' %>
+      </div>
+
+      <!-- 🔹 Group By Field -->
+      <div class="field">
+        <%= f.label :group_by_field, l(:label_group_by) %>
+        <%= f.select :group_by_field,
+                     group_by_field_options_for_trackers(@chart.tracker_ids),
+                     { include_blank: l(:label_none) },
+                     { id: 'group_by_select' } %>
+      </div>
+
+      <!-- 🔹 Range Integer + Type -->
+      <div class="field">
+        <%= f.label :range_integer, l(:label_range) %>
+        <%= f.number_field :range_integer,
+                           min: 1,
+                           id: 'range_field',
+                           value: @chart.range_integer.presence || 30 %>
+
+        <%= f.select :range_type, [
+          [l(:label_day_plural),   'days'],
+          [l(:label_month_plural), 'months'],
+          [l(:label_year_plural),  'years']
+        ], { include_blank: l(:label_none) }, { id: 'date_range_type_select' } %>
+      </div>
+
+      <!-- 🔹 Issue Status -->
+      <div class="field">
+        <%= f.label :issue_status, l(:label_issue_status_filter) %>
+        <%= f.select :issue_status, [
+          [l(:label_status_all), '*'],
+          [l(:label_status_o), 'o'],
+          [l(:label_status_c), 'c']
+        ], {}, { id: 'issue_status_select' } %>
+      </div>
+
+      <!-- 🔹 Time Type -->
+      <div class="field">
+        <%= f.label :time, l(:label_time_type) %>
+        <%= f.select :time, [
+          [l(:label_count), ''],
+          [l(:label_estimated_hours), 'estimated_hours'],
+          [l(:label_spent_time), 'spent_hours']
+        ], {}, { id: 'time_tracking_select' } %>
+      </div>
+
+      <!-- 🔹 Public Checkbox -->
+      <div class="field">
+        <%= f.label :is_public, l(:field_is_public) %>
+        <%= f.check_box :is_public, id: 'public_checkbox' %>
+      </div>
+    </div>
+
+    <div class="actions">
+      <%= f.submit l(:button_create), class: 'button-positive' %>
+    </div>
+  </fieldset>
+<% end %>
+
+<% if @charts.present? %>
+  <h3><%= l(:label_existing_charts) %></h3>
+  <ul class="chart-list">
+    <% @charts.each do |chart| %>
+      <li>
+        <%= link_to(chart.name.presence || l(:label_untitled_chart), project_chart_path(chart.project, chart)) %>
+        <% if chart.chart_type.present? %>
+          <span class="chart-type">[<%= chart.chart_type %>]</span>
+        <% end %>
+        <% if chart.range_integer.to_i > 0 && chart.range_type.present? %>
+          - <%= range_label(chart) %>
+        <% end %>
+      </li>
     <% end %>
-  </div>
+  </ul>
+<% else %>
+  <p class="nodata"><%= l(:label_none) %></p>
+<% end %>

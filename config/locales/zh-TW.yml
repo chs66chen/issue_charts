@@ -1,0 +1,172 @@
+zh-TW:
+  # ----- Labels -----
+  label_charts: 問題圖表
+  label_new_chart: 新建圖表
+  label_new_public_chart: 新建公開圖表
+  label_my_charts: 我的圖表
+  label_public_charts: 公共圖表
+  label_existing_charts: 已建立圖表
+  label_chart_settings: 圖表設定
+  label_chart_preview: 預覽圖表
+  label_chart_summary: 圖表摘要
+  label_chart_group_summary: 分組統計
+  label_chart_total_issues: 問題總數
+  label_chart_total_hours: 工時總計
+  label_chart_total_estimated: 預估工時總計
+  label_chart_total_spent: 已花費工時總計
+  label_chart_export_csv: 匯出 CSV
+  label_chart_export_pdf: 匯出 PDF
+  label_chart_loading: 正在載入圖表…
+  label_chart_error: 無法顯示圖表
+  label_project_not_found: 找不到專案
+  label_open_issues_plural: 開啟的問題
+  label_closed_issues_plural: 關閉的問題
+  label_total: 總計
+  label_issue_plural: 問題
+  label_issues_visibility_all: 所有問題
+  label_no_data: 目前沒有符合條件的資料
+  label_disabled: 未啟用
+  label_tracker_all: 所有追蹤器
+  label_group_by: 分組依據
+  label_group_by_field: 分組欄位
+  label_range: 時間範圍
+  label_range_integer: 時間範圍（數值）
+  label_range_type: 時間單位
+  label_time_type: 時間類型
+  label_issue_status: 問題狀態
+  label_issue_status_filter: 問題狀態篩選
+  label_estimated_hours: 預估工時
+  label_spent_time: 已花費時間
+  label_count: 筆數
+  label_none: 無分組
+  label_untitled_chart: 未命名圖表
+  label_no_status: 無狀態
+  label_no_subject: 無標題
+  label_unassigned: 未指派
+  label_no_category: 無類別
+  label_no_custom_value: 無自訂值
+  label_no_priority: 無優先順序
+  label_no_author: 無作者
+  label_no_date: 無日期
+  label_line_chart: 折線圖
+  label_area_chart: 區域圖
+  label_column_chart: 直條圖
+  label_bar_chart: 橫條圖
+  label_pie_chart: 圓餅圖
+  label_created_vs_closed_issues: 已建立 VS 已關閉
+  label_created_issues: 已建立的問題
+  label_closed_issues: 已關閉的問題
+
+  # ----- Fields -----
+  field_name: 名稱
+  field_chart_type: 圖表類型
+  field_tracker_id: 追蹤器
+  field_group_by_field: 分組欄位
+  field_group_by_custom_field: 自訂分組欄位
+  field_range_integer: 時間範圍
+  field_range_type: 時間單位
+  field_issue_status: 問題狀態
+  field_time: 時間類型
+  field_is_public: 公開
+  field_category: 類別
+  field_created_on: 建立日期
+  field_id: 編號
+  field_subject: 標題
+  field_status: 狀態
+  field_assigned_to: 指派給
+  field_updated_on: 更新時間
+
+  # ----- Chart Types -----
+  value_chart_type_line: line
+  value_chart_type_area: area
+  value_chart_type_column: column
+  value_chart_type_bar: bar
+  value_chart_type_pie: pie
+  value_created_vs_closed_issues: created_vs_closed
+
+  # ----- Time Units -----
+  label_day: 天
+  label_days: 天
+  label_day_plural: 天
+  label_month: 月
+  label_months: 月
+  label_month_plural: 月
+  label_year: 年
+  label_years: 年
+  label_year_plural: 年
+
+  label_n_days:
+    one: 昨天
+    other: 過去 %{count} 天
+  label_n_months:
+    one: 上個月
+    other: 過去 %{count} 個月
+  label_n_years:
+    one: 去年
+    other: 過去 %{count} 年
+
+  value_range_days: days
+  value_range_months: months
+  value_range_years: years
+
+  # ----- Status Filter -----
+  label_status_o: 開啟
+  label_status_c: 已關閉
+  label_status_all: 全部
+
+  value_issue_status_open: o
+  value_issue_status_closed: c
+  value_issue_status_all: "*"
+
+  # ----- Time Filter -----
+  value_time_estimated: estimated_hours
+  value_time_spent: spent_hours
+
+  # ----- Buttons -----
+  button_create: 建立
+  button_cancel: 取消
+  button_edit: 編輯
+  button_delete: 刪除
+  button_submit: 提交
+
+  # ----- Confirmation -----
+  text_are_you_sure: 確定要刪除嗎？
+
+  # ----- Notices -----
+  notice_chart_created: 圖表已建立
+  notice_chart_updated: 圖表已更新
+  notice_chart_deleted: 圖表已刪除
+
+  # ----- Permissions -----
+  permission_view_charts: 查看圖表
+  permission_create_charts: 建立圖表
+  permission_create_public_charts: 建立公開圖表
+  permission_edit_charts: 編輯圖表
+  permission_edit_public_charts: 編輯公開圖表
+
+  # ----- Errors -----
+  charts:
+    error_loading_chart: "載入圖表 %{name} 時發生錯誤：%{message}"
+    error_loading_links: "載入圖表連結 %{name} 時發生錯誤：%{message}"
+
+  # ----- Internal Values -----
+  value_tracker_all: "0"
+  value_group_by_status: status
+  value_group_by_priority: priority
+  label_chart_type: 圖表類型
+  
+  button_export_csv: 匯出 CSV
+  button_export_png: 匯出 PNG
+  button_edit: 編輯
+  button_delete: 刪除
+  button_create: 建立
+  button_cancel: 取消
+  notice_chart_exported: 圖表資料已成功匯出
+  label_chart_summary: 圖表摘要
+  label_group_by: 分組依據
+  label_open_issues_plural: 開啟中
+  label_closed_issues_plural: 已關閉
+  label_total: 總計
+  label_no_data: 無資料
+  label_chart_error: 圖表載入失敗
+  text_are_you_sure: 您確定要刪除這個圖表嗎？

@@ -1,0 +1,48 @@
+<%# 統計表格 partial：渲染 analyze_chart_data(chart)[:summary] %>
+
+<% summary  = local_assigns[:data].try(:[], :summary) || {} %>
+<% fallback = local_assigns[:data].try(:[], :fallback) %>
+
+<% if fallback || summary.blank? %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% else %>
+  <table class="list chart-summary">
+    <thead class="summary-header">
+      <tr>
+        <th><%= l(:label_group_by) %></th>
+        <th><%= l(:label_open_issues_plural) %></th>
+        <th><%= l(:label_closed_issues_plural) %></th>
+        <th><%= l(:label_total) %></th>
+        <th><%= l(:label_estimated_hours) %></th>
+        <th><%= l(:label_spent_time) %></th>
+      </tr>
+    </thead>
+    <tbody class="summary-body">
+      <% summary.each do |key, stats| %>
+        <tr>
+          <td><%= h(key.presence || l(:label_none)) %></td>
+          <td class="numeric"><%= stats[:open].to_i %></td>
+          <td class="numeric"><%= stats[:closed].to_i %></td>
+          <td class="numeric"><%= stats[:count].to_i %></td>
+          <td class="numeric"><%= number_with_precision(stats[:estimated].to_f, precision: 2) %></td>
+          <td class="numeric"><%= number_with_precision(stats[:spent].to_f, precision: 2) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+    <tfoot class="summary-footer">
+      <% total_open   = summary.values.sum { |s| s[:open].to_i } %>
+      <% total_closed = summary.values.sum { |s| s[:closed].to_i } %>
+      <% total_count  = summary.values.sum { |s| s[:count].to_i } %>
+      <% total_est    = summary.values.sum { |s| s[:estimated].to_f } %>
+      <% total_spent  = summary.values.sum { |s| s[:spent].to_f } %>
+      <tr class="total">
+        <td><strong><%= l(:label_total) %></strong></td>
+        <td class="numeric"><%= total_open %></td>
+        <td class="numeric"><%= total_closed %></td>
+        <td class="numeric"><%= total_count %></td>
+        <td class="numeric"><%= number_with_precision(total_est, precision: 2) %></td>
+        <td class="numeric"><%= number_with_precision(total_spent, precision: 2) %></td>
+      </tr>
+    </tfoot>
+  </table>
+<% end %>

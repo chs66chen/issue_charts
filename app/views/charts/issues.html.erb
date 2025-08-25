@@ -1,0 +1,52 @@
+<% unless @chart.is_a?(Chart) %>
+  <div class="error-message">
+    <p class="error"><%= l(:label_chart_error) %></p>
+  </div>
+  <% return %>
+<% end %>
+
+<h2 class="chart-issues-title">
+  <%= @chart.name.presence || l(:label_untitled_chart) %> -
+  <%= @group.presence || l(:label_none) %>
+  (<%= l("label_status_#{@status}", default: @status.to_s.upcase) %>)
+</h2>
+
+<%# 🔹 顯示選用的 Tracker 篩選資訊（多選/ALL） %>
+<% tracker_ids = Array(@chart.tracker_ids).map(&:to_s) %>
+<% if tracker_ids.present? %>
+  <p class="tracker-info">
+    <% if tracker_ids.include?('ALL') || @chart.all_trackers? %>
+      <%= l(:label_tracker_all) %>
+    <% else %>
+      <% tracker_names = Tracker.where(id: tracker_ids.map(&:to_i).select(&:positive?)).pluck(:name) %>
+      <%= tracker_names.join(', ').presence || l(:label_no_data) %>
+    <% end %>
+  </p>
+<% end %>
+
+<% if @issues.present? %>
+  <table class="list issues">
+    <thead>
+      <tr>
+        <th><%= l(:field_id) %></th>
+        <th><%= l(:field_subject) %></th>
+        <th><%= l(:field_status) %></th>
+        <th><%= l(:field_assigned_to) %></th>
+        <th><%= l(:field_updated_on) %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @issues.each do |issue| %>
+        <tr>
+          <td><%= link_to "##{issue.id}", issue_path(issue) %></td>
+          <td><%= issue.subject.presence || l(:label_no_subject) %></td>
+          <td><%= issue.status&.name || l(:label_no_status) %></td>
+          <td><%= issue.assigned_to&.name || l(:label_unassigned) %></td>
+          <td><%= format_date(issue.updated_on) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% end %>

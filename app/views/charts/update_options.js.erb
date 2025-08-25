@@ -1,1 +1,17 @@
-$("#chart_options").html("<%= escape_javascript(render partial: 'chart_options') %>"); 
+<% f_builder = form_builder %>
+
+$("#chart-options").html(
+  "<%= j(
+    render partial: 'chart_options',
+           locals: {
+             f: f_builder,
+             update_url: update_options_project_charts_path(@project),
+             chart_type_options: @chart_type_options.presence || [],
+             tracker_options: @tracker_options.presence || [],
+             group_by_field_options: @group_by_field_options.presence || [],
+             range_type_options: @range_type_options.presence || [],
+             issue_status_options: @issue_status_options.presence || [],
+             time_options: @time_options.presence || []
+           }
+  ) %>"
+);

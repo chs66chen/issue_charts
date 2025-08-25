@@ -1,282 +1,284 @@
-module ChartsHelper
+# frozen_string_literal: true
 
+module ChartsHelper
   def predefined_types
-    return { l(:label_created_vs_closed_issues) => 'Created vs Closed Issues' }
+    { t(:label_created_vs_closed_issues) => t(:value_created_vs_closed_issues) }
   end
 
   def standard_fields
-    return { l(:field_category) => 'category', l(:field_status) => 'status', l(:field_assigned_to) => 'assigned_to', l(:field_author) => 'author', l(:field_created_on) => 'created_on' }
+    {
+      t(:field_category)    => 'category',
+      t(:field_status)      => 'status',
+      t(:field_assigned_to) => 'assigned_to',
+      t(:field_author)      => 'author',
+      t(:field_created_on)  => 'created_on'
+    }
   end
 
-  def group_by_field_options(tracker_id)
-    options = standard_fields
-    group_by_custom_field_options(tracker_id).map{ |cf| options[cf.name] = cf.id.to_s }
-    return options
+  # 多 tracker 版本（jsonb 陣列支援）
+  def group_by_field_options_for_trackers(tracker_ids)
+    ids = Array(tracker_ids)
+    fields = standard_fields.dup
+    fields.merge!(custom_field_options_for_trackers(ids))
+    fields
   end
 
-  def group_by_custom_field_options(tracker_id)
-    return Tracker.find(tracker_id).custom_fields.order(:name)
+  def custom_field_options_for_trackers(tracker_ids)
+    ids = Array(tracker_ids).map(&:to_s)
+    return {} if ids.blank? || ids.include?('ALL')
+
+    tracker_ids_int = ids.map(&:to_i).select(&:positive?)
+    trackers = Tracker.where(id: tracker_ids_int)
+    return {} if trackers.empty?
+
+    cfs = trackers.flat_map(&:custom_fields).uniq
+    cfs.sort_by(&:name).to_h do |cf|
+      ["#{cf.name} [#{l(:label_custom_field)}]", "cf_#{cf.id}"]
+    end
+  end
+
+  def normalize_range_type(label)
+    case label
+    when l(:label_day), l(:label_days), l(:label_day_plural)       then 'days'
+    when l(:label_month), l(:label_months), l(:label_month_plural) then 'months'
+    when l(:label_year), l(:label_years), l(:label_year_plural)    then 'years'
+    else label.to_s
+    end
   end
 
   def chart_start_date(chart)
-    unless chart.range_integer.nil? || chart.range_type.nil?
-      start_date = Date.today
-      if chart.range_type == "days"
-        start_date = Date.today - chart.range_integer.days
-      elsif chart.range_type == "months"
-        start_date = Date.today - chart.range_integer.months
-      elsif chart.range_type == "years"
-        start_date = Date.today - chart.range_integer.years
-      end
-      start_date
-    end
+    return 30.days.ago.to_date unless chart.range_integer.present? && chart.range_type.present?
 
-  end
-  
-  def all_project_children(project)
-    project.children.map do |child|
-      [child.id] + all_project_children(child)
-    end.flatten.uniq
+    unit = normalize_range_type(chart.range_type)
+    case unit
+    when 'days'   then chart.range_integer.to_i.days.ago.to_date
+    when 'months' then chart.range_integer.to_i.months.ago.to_date
+    when 'years'  then chart.range_integer.to_i.years.ago.to_date
+    else               30.days.ago.to_date
+    end
   end
 
   def issue_scope(chart)
-    start_date = chart_start_date(chart)
-    if ('0' + chart.group_by_field.to_s).to_i > 0
-      scope = Issue.where('issues.project_id IN (?) AND issues.tracker_id = ? AND issues.created_on > ?', chart.projects, chart.tracker_id, start_date)
-      scope = scope.joins('INNER JOIN custom_values ON (issues.id = custom_values.customized_id)').where('custom_values.custom_field_id = ?', chart.group_by_field)
-    else
-      if chart.tracker_id == 0
-        scope = Issue.where('issues.project_id IN (?) AND issues.created_on > ?', chart.projects, start_date)
-      else
-        scope = Issue.where('issues.project_id IN (?) AND issues.tracker_id = ? AND issues.created_on > ?', chart.projects, chart.tracker_id, start_date)
-      end
+    return Issue.none unless chart.is_a?(Chart)
+
+    scope = Issue.includes(:status, :tracker).where(project_id: chart.projects)
+
+    if chart.tracker_ids.is_a?(Array) && chart.tracker_ids.any? && !chart.all_trackers?
+      tracker_ids_int = chart.tracker_ids.map(&:to_i).select(&:positive?)
+      scope = scope.where(tracker_id: tracker_ids_int) if tracker_ids_int.any?
     end
+
+    scope = scope.where('created_on > ?', chart_start_date(chart)) if chart.range_integer.present?
+
+    if chart.group_by_field.present?
+      assoc = chart.group_by_field.to_s
+      scope = scope.includes(assoc.to_sym) if Issue.reflect_on_association(assoc.to_sym)
+    end
+
     scope
   end
 
-  def render_link_objects(chart)
-    objects = []
-    scope = issue_scope(chart)
-    if ('0' + chart.group_by_field.to_s).to_i > 0
-      objects = scope.map{ |i| i.custom_field_value(chart.group_by_field.to_i) }.flatten.uniq.compact.sort
+  def apply_status_filter(scope, status_flag)
+    case status_flag.to_s
+    when 'o' then scope.joins(:status).where(issue_statuses: { is_closed: false })
+    when 'c' then scope.joins(:status).where(issue_statuses: { is_closed: true })
+    else scope
+    end
+  end
+
+  def extract_group_key(issue, chart)
+    return l(:label_none) unless chart.is_a?(Chart)
+
+    field = chart.group_by_field.to_s
+
+    if field.start_with?('cf_')
+      cf_id = field.delete_prefix('cf_').to_i
+      cf = CustomField.find_by(id: cf_id)
+      return l(:label_no_custom_value) unless cf
+      value = issue.custom_field_value(cf_id)
+      return value.presence || l(:label_no_custom_value)
+    end
+
+    case field
+    when 'created_on'  then issue.created_on&.strftime('%Y-%m-%d') || l(:label_no_date)
+    when 'tracker'     then issue.tracker&.name || l(:label_tracker_all)
+    when 'status'      then issue.status&.name || l(:label_no_status)
+    when 'priority'    then issue.priority&.name || l(:label_no_priority)
+    when 'assigned_to' then issue.assigned_to&.name || l(:label_unassigned)
+    when 'author'      then issue.author&.name || l(:label_no_author)
+    when 'category'    then issue.category&.name || l(:label_no_category)
     else
-      if chart.group_by_field.to_s == 'tracker'
-        objects = scope.map{ |i| i.tracker }.uniq.compact.sort
-      elsif chart.group_by_field.to_s == 'category'
-        objects = scope.map{ |i| i.category }.uniq.compact.sort
-      elsif chart.group_by_field.to_s == 'status'
-        objects = scope.map{ |i| i.status }.uniq.compact.sort
-      elsif chart.group_by_field.to_s == 'assigned_to'
-        objects = scope.map{ |i| i.assigned_to }.uniq.compact.sort
-      elsif chart.group_by_field.to_s == 'author'
-        objects = scope.map{ |i| i.author }.uniq.compact.sort
-      end      
-    end
-    return objects
-  end
-
-  def chart_issues_path(chart, object_id, status)
-    begin
-      if chart.group_by_field == 'status'
-        status_op = '='
+      if (assoc = Issue.reflect_on_association(field.to_sym))
+        issue.public_send(assoc.name)&.name || l(:label_none)
       else
-        status_op = status
+        issue.public_send(field) rescue l(:label_none)
       end
-      if ('0' + chart.group_by_field.to_s).to_i > 0
-        if chart.tracker_id > 0
-          project_issues_path(Project.find(chart.project_id), :set_filter => 1,
-            :f=>[:status_id, :tracker_id, :created_on, 'cf_' + chart.group_by_field.to_s],
-            :op=>{:status_id => status_op, :tracker_id => '=', :created_on => '>=', 'cf_' + chart.group_by_field.to_s => '='},
-            :v=>{:tracker_id => [chart.tracker_id.to_s], :created_on => [chart_start_date(chart).to_s], 'cf_' + chart.group_by_field.to_s => [object_id.to_s]},
-            :c=>[:tracker, :status, :priority, :subject, :assigned_to, 'cf_' + chart.group_by_field.to_s, :estimated_hours, :spent_hours]
-            )
-        elsif chart.tracker_id == 0
-          project_issues_path(Project.find(chart.project_id), :set_filter => 1,
-            :f=>[:status_id, :created_on, 'cf_' + chart.group_by_field.to_s],
-            :op=>{:status_id => status_op, :created_on => '>=', 'cf_' + chart.group_by_field.to_s => '='},
-            :v=>{:created_on => [chart_start_date(chart).to_s], 'cf_' + chart.group_by_field.to_s => [object_id.to_s]},
-            :c=>[:tracker, :status, :priority, :subject, :assigned_to, 'cf_' + chart.group_by_field.to_s, :estimated_hours, :spent_hours]
-            )
-        end
-      else
-        if chart.tracker_id > 0
-          project_issues_path(Project.find(chart.project_id), :set_filter => 1,
-            :f=>[:status_id, :tracker_id, :created_on, chart.group_by_field.to_s + '_id'],
-            :op=>{:status_id => status_op, :tracker_id => '=', :created_on => '>=', chart.group_by_field.to_s + '_id' => '='},
-            :v=>{:tracker_id => [chart.tracker_id.to_s], :created_on => [chart_start_date(chart).to_s], chart.group_by_field.to_s + '_id' => [object_id.to_s]},
-            :c=>[:tracker, :status, :priority, :subject, :assigned_to, :estimated_hours, :spent_hours]
-            )
-        elsif chart.tracker_id == 0
-          project_issues_path(Project.find(chart.project_id), :set_filter => 1,
-            :f=>[:status_id, :created_on, chart.group_by_field.to_s + '_id'],
-            :op=>{:status_id => status_op, :created_on => '>=', chart.group_by_field.to_s + '_id' => '='},
-            :v=>{:created_on => [chart_start_date(chart).to_s], chart.group_by_field.to_s + '_id' => [object_id.to_s]},
-            :c=>[:tracker, :status, :priority, :subject, :assigned_to, :estimated_hours, :spent_hours]
-            )
-        end
-      end
-    rescue Exception => e
-      flash[:error] = "Error loading links for chart '" + chart.name + "'. " + e.message
     end
   end
 
-  def chart_issues_count(chart, object_id, status)
-    scope = issue_scope(chart)
-    if ('0' + chart.group_by_field.to_s).to_i > 0
-      scope = scope.where('custom_values.value = ?', object_id)
+  def analyze_chart_data(chart)
+    return {
+      grouped: { l(:label_no_data) => [] },
+      summary: { l(:label_no_data) => { count: 0, open: 0, closed: 0, estimated: 0.0, spent: 0.0 } },
+      chart_data: { l(:label_no_data) => 0 },
+      fallback: true
+    } unless chart.is_a?(Chart)
+
+    issues = issue_scope(chart)
+    issues = apply_status_filter(issues, chart.issue_status)
+    issues = issues.includes(:time_entries) if chart.time.to_s == 'spent_hours'
+
+    grouped = Hash.new { |h, k| h[k] = [] }
+    summary = {}
+    chart_data = {}
+
+    issues.find_each do |issue|
+      key = extract_group_key(issue, chart)
+      next if key.blank?
+      grouped[key] << issue
+    end
+
+    grouped.each do |key, group|
+      open   = group.count { |i| !i.status.is_closed }
+      closed = group.count { |i| i.status.is_closed }
+      est    = group.sum(&:estimated_hours).to_f
+      spent  = group.sum { |i| i.time_entries.sum(:hours) }.to_f
+      count  = group.size
+
+      summary[key] = { count: count, open: open, closed: closed, estimated: est, spent: spent }
+
+      chart_data[key] = case chart.time.to_s
+                        when ''                then count
+                        when 'estimated_hours' then est
+                        when 'spent_hours'     then spent
+                        else count
+                        end
+    end
+
+    fallback = chart_data.blank?
+
+    {
+      grouped: grouped.presence || { l(:label_no_data) => [] },
+      summary: summary.presence || { l(:label_no_data) => { count: 0, open: 0, closed: 0, estimated: 0.0, spent: 0.0 } },
+      chart_data: chart_data.presence || { l(:label_no_data) => 0 },
+      fallback: fallback
+    }
+  end
+
+def chart_html(chart)
+  return content_tag(:p, l(:label_chart_error)) unless chart.is_a?(Chart)
+
+  type = chart.chart_type.to_s
+  result = chart.predefined? ? created_vs_closed_series(chart, type) : analyze_chart_data(chart)
+  raw_data = chart.predefined? ? result : result[:chart_data]
+  raw_data = raw_data.presence || { l(:label_no_data) => 0 }
+
+  color_map = generate_color_map(raw_data.keys)
+  options = chart_options(chart)
+
+  node =
+    case type
+    when 'bar', 'column'
+      series = raw_data.map do |label, value|
+        {
+          name: label,
+          data: { label => value },
+          color: color_map[label]
+        }
+      end
+      type == 'bar' ? bar_chart(series, **options) : column_chart(series, **options)
+
+    when 'line', 'area'
+      options[:colors] = color_map.values
+      type == 'line' ? line_chart(raw_data, **options) : area_chart(raw_data, **options)
+
+    when 'pie'
+      pie_chart(raw_data, **options)
+
     else
-      query = 'issues.' + chart.group_by_field.to_s + '_id = ?'
-      scope = scope.where(query, object_id)
+      Rails.logger.warn "Unknown chart type: #{type}"
+      column_chart(raw_data, **options)
     end
-    if status == 'o'
-      count = scope.open.count.to_s if chart.time.to_s.empty?
-      count = scope.open.sum(:estimated_hours).to_s + ' h' if chart.time == 'estimated_hours'
-      count = scope.open.joins(:time_entries).sum(:hours).to_s + ' h' if chart.time == 'spent_hours'
-    elsif status == '*'
-      count = scope.count.to_s if chart.time.to_s.empty?
-      count = scope.sum(:estimated_hours).to_s + ' h' if chart.time == 'estimated_hours'
-      count = scope.joins(:time_entries).sum(:hours).to_s + ' h' if chart.time == 'spent_hours'
-    elsif status == 'c'
-      count = (scope.count - scope.open.count).to_s if chart.time.to_s.empty?
-      count = (scope.sum(:estimated_hours) - scope.open.sum(:estimated_hours)).to_s + ' h' if chart.time == 'estimated_hours'
-      count = (scope.joins(:time_entries).sum(:hours) - scope.open.joins(:time_entries).sum(:hours)).to_s + ' h' if chart.time == 'spent_hours'
-    end
-    return count
+
+  return node if chart.predefined?
+
+  safe_join([
+    node,
+    content_tag(:div, "#{range_label(chart)} / #{group_label(chart)}", class: 'chart-range-label'),
+    render(partial: 'charts/chart_summary', locals: { chart: chart, data: result })
+  ])
+end
+
+  def chart_options(chart)
+    {
+      height: '320px',
+      library: {
+        title: chart.name.presence || t(:label_untitled_chart),
+        backgroundColor: '#ffffff',
+        legend: { position: 'bottom' }
+      }
+    }
   end
 
-  def render_chart(chart)
-    begin
-      scope = issue_scope(chart)
+  def range_label(chart)
+    n = chart.range_integer.to_i
+    type = chart.range_type.to_s
 
-      if ('0' + chart.group_by_field.to_s).to_i > 0
-        group = 'custom_values.value'
+    key = case type
+          when l(:label_day), l(:label_days), l(:label_day_plural)
+            n == 1 ? :label_day : :label_days
+          when l(:label_month), l(:label_months), l(:label_month_plural)
+            n == 1 ? :label_month : :label_months
+          when l(:label_year), l(:label_years), l(:label_year_plural)
+            n == 1 ? :label_year : :label_years
+          else
+            :label_none
+          end
+
+    "#{n} #{l(key)}"
+  end
+
+  def group_link(chart, label, status = '*')
+    label = label.to_s.presence || 'none'
+    chart_issues_path(chart, label, status)
+  end
+
+  def group_label(chart)
+    return l(:label_none) unless chart.is_a?(Chart)
+
+    if chart.group_by_field.present?
+      if chart.group_by_field.to_s.start_with?('cf_')
+        cf_id = chart.group_by_field.to_s.delete_prefix('cf_').to_i
+        cf = CustomField.find_by(id: cf_id)
+        "#{l(:label_group_by)}：#{cf&.name || l(:label_no_custom_value)}"
       else
-        group = chart.group_by_field
+        label = l("field_#{chart.group_by_field}", default: chart.group_by_field.humanize)
+        "#{l(:label_group_by)}：#{label}"
       end
-
-      if !chart.predefined?
-      
-        if chart.issue_status == 'o'
-          scope = scope.joins(:status).where('issue_statuses.is_closed = ?', false)
-        elsif chart.issue_status == 'c'
-          scope = scope.joins(:status).where('issue_statuses.is_closed = ?', true)
-        end
-        
-        chart_code = ''
-        if chart.chart_type == 'Line'
-          if group == 'created_on'
-            if chart.time.to_s.empty?
-              line_chart scope.group_by_day(group).count
-            else
-              line_chart scope.group_by_day(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              line_chart scope.joins(:time_entries).group_by_day(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          else
-            if chart.time.to_s.empty?
-              line_chart scope.group(group).count
-            else
-              line_chart scope.group(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              line_chart scope.joins(:time_entries).group(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          end
-        elsif chart.chart_type == 'Pie'
-          if group == 'created_on'
-            if chart.time.to_s.empty?
-              pie_chart scope.group_by_day(group).count
-            else
-              pie_chart scope.group_by_day(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              pie_chart scope.joins(:time_entries).group_by_day(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          else
-            if chart.time.to_s.empty?
-              pie_chart scope.group(group).count
-            else
-              pie_chart scope.group(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              pie_chart scope.joins(:time_entries).group(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          end
-        elsif chart.chart_type == 'Column'
-          if group == 'created_on'
-            if chart.time.to_s.empty?
-              column_chart scope.group_by_day(group).count
-            else
-              column_chart scope.group_by_day(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              column_chart scope.joins(:time_entries).group_by_day(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          else
-            if chart.time.to_s.empty?
-              column_chart scope.group(group).count
-            else
-              column_chart scope.group(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              column_chart scope.joins(:time_entries).group(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          end
-        elsif chart.chart_type == 'Bar'
-          if group == 'created_on'
-            if chart.time.to_s.empty?
-              bar_chart scope.group_by_day(group).count
-            else
-              bar_chart scope.group_by_day(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              bar_chart scope.joins(:time_entries).group_by_day(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          else
-            if chart.time.to_s.empty?
-              bar_chart scope.group(group).count
-            else
-              bar_chart scope.group(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              bar_chart scope.joins(:time_entries).group(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          end
-        elsif chart.chart_type == 'Area'
-          if group == 'created_on'
-            if chart.time.to_s.empty?
-              area_chart scope.group_by_day(group).count
-            else
-              area_chart scope.group_by_day(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              area_chart scope.joins(:time_entries).group_by_day(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          else
-            if chart.time.to_s.empty?
-              area_chart scope.group(group).count
-            else
-              area_chart scope.group(group).sum(:estimated_hours) if chart.time == 'estimated_hours'
-              area_chart scope.joins(:time_entries).group(group).sum(:hours) if chart.time == 'spent_hours'
-            end
-          end
-        end
-
-      elsif chart.chart_type == 'Created vs Closed Issues'
-        created_issues = 0
-        closed_issues = 0
-        created_series = {}
-        closed_series = {}
-        scope.order(:created_on).each do |issue|
-          created_issues += 1
-          created_series[issue.created_on.to_date] = created_issues
-        end
-        scope.where('closed_on IS NOT NULL').order(:closed_on).each do |issue|
-          closed_issues += 1
-          closed_series[issue.closed_on.to_date] = closed_issues
-        end
-
-        closed_series.each do |cl|
-          unless created_series.include? cl[0]
-            created_series[cl[0]] = created_series.each.select{ |i| i[0] < cl[0] }.max.to_a[1].to_i
-          end
-        end
-        created_series.each do |cr|
-          unless closed_series.include? cr[0]
-            closed_series[cr[0]] = closed_series.each.select{ |i| i[0] < cr[0] }.max.to_a[1].to_i
-          end
-        end
-
-        area_chart [ { name: 'Created Issues', data: created_series }, { name: 'Closed Issues', data: closed_series } ], stacked: false, max: created_issues*1.1, colors: ['red', '#0a0']
-      end
-      
-    rescue Exception => e
-      flash[:error] = "Error loading chart '" + chart.name + "'. " + e.message
-      return ''
+    else
+      l(:label_none)
     end
   end
+  
+def generate_color_map(labels)
+  fixed_palette = %w[
+    #3366CC #DC3912 #FF9900 #109618 #990099 #0099C6 #DD4477 #66AA00 #B82E2E #316395
+    #994499 #22AA99 #AAAA11 #6633CC #E67300 #8B0707 #651067 #329262 #5574A6 #3B3EAC
+    #FF33CC #33FF99 #FF6633 #33CCFF #CCFF33 #FFCC33 #33FFCC #FF3399 #99FF33 #3399FF
+    #FF6666 #66FF66 #6666FF #FFCC99 #99CCFF #CC99FF #FF99CC #99FFCC #CCFF99 #FF9966
+    #6699FF #FF6699 #99FF66 #66FF99 #9966FF #66CCFF #FF66CC #CCFF66 #FFCC66 #66FFCC
+  ]
 
+  Hash[labels.map.with_index do |label, i|
+    color = if i < fixed_palette.size
+      fixed_palette[i]
+    else
+      # 🔹 超過 50，自動產生 HSL 顏色（色環分佈）
+      hue = (i * 137) % 360 # 使用黃金角度分佈
+      "hsl(#{hue}, 65%, 55%)"
+    end
+    [label, color]
+  end]
+end
+  
 end

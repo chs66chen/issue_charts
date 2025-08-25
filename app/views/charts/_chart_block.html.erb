@@ -1,0 +1,36 @@
+<% if chart.is_a?(Chart) %>
+  <div class="chart-block">
+    <h3 class="chart-title">
+      <%= chart.name.presence || l(:label_untitled_chart) %>
+    </h3>
+
+    <!-- ✅ 多選 tracker 顯示 -->
+    <div class="tracker-info">
+      <% if chart.tracker_ids.present? %>
+        <% if chart.all_trackers? %>
+          <%= l(:label_tracker_all) %>
+        <% else %>
+          <%= Tracker.where(id: chart.tracker_ids.map(&:to_i))
+                     .pluck(:name)
+                     .join(', ') %> <%= l(:label_issue_plural).downcase %>
+        <% end %>
+      <% else %>
+        <%= l(:label_issues_visibility_all) %>
+      <% end %>
+    </div>
+
+    <% if chart.range_type.present? && chart.range_integer.to_i.positive? %>
+      <div class="chart-range">
+        (<%= range_label(chart) %>)
+      </div>
+    <% end %>
+
+    <div class="chart-container">
+      <%= chart_html(chart) %>
+    </div>
+  </div>
+<% else %>
+  <div class="chart-block empty">
+    <p class="nodata"><%= l(:label_no_data) %></p>
+  </div>
+<% end %>

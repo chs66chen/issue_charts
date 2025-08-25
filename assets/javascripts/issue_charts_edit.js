@@ -1,77 +1,28 @@
-$(function() {
-  return $(document).on('change', '#chart_type_select', function(evt) {
-    return $.ajax('update_edit_options', {
-      type: 'GET',
-      dataType: 'script',
-      data: {
-        'chart_type': $("#chart_type_select option:selected").val(),
-        'name': $("#name_field").val(),
-        'is_public': $("#public_checkbox").is(":checked"),
-        'tracker_id': $("#tracker_select option:selected").val(),
-        'time': $("#time_tracking_select option:selected").val(),
-        'range_integer': $("#range_field").val(),
-        'range_type': $("#date_range_type_select option:selected").val(),
-        'group_by_field': $("#group_by_select option:selected").val(),
-        'issue_status': $("#issue_status_select option:selected").val()
-      },
-      error: function(jqXHR, textStatus, errorThrown) {
-        return console.log("AJAX Error: " + textStatus);
-      },
-      success: function(data, textStatus, jqXHR) {
-        return console.log("Chart type selected");
-      }
-    });
-  });
-});
+$(function () {
+  const $form = $('#chart-edit-form');
+  const $optionsContainer = $('#chart-options');
 
-$(function() {
-  return $(document).on('change', '#tracker_select', function(evt) {
-    return $.ajax('update_edit_options', {
-      type: 'GET',
-      dataType: 'script',
-      data: {
-        'chart_type': $("#chart_type_select option:selected").val(),
-        'name': $("#name_field").val(),
-        'is_public': $("#public_checkbox").is(":checked"),
-        'tracker_id': $("#tracker_select option:selected").val(),
-        'time': $("#time_tracking_select option:selected").val(),
-        'range_integer': $("#range_field").val(),
-        'range_type': $("#date_range_type_select option:selected").val(),
-        'group_by_field': $("#group_by_select option:selected").val(),
-        'issue_status': $("#issue_status_select option:selected").val()
-      },
-      error: function(jqXHR, textStatus, errorThrown) {
-        return console.log("AJAX Error: " + textStatus);
-      },
-      success: function(data, textStatus, jqXHR) {
-        return console.log("Chart type selected");
-      }
-    });
-  });
-});
+  if ($form.length === 0 || $optionsContainer.length === 0) {
+    console.warn("Missing form or chart-options container");
+    return;
+  }
 
-$(function() {
-  return $(document).on('change', '#time_tracking_select', function(evt) {
-    return $.ajax('update_edit_options', {
-      type: 'GET',
-      dataType: 'script',
-      data: {
-        'chart_type': $("#chart_type_select option:selected").val(),
-        'name': $("#name_field").val(),
-        'is_public': $("#public_checkbox").is(":checked"),
-        'tracker_id': $("#tracker_select option:selected").val(),
-        'time': $("#time_tracking_select option:selected").val(),
-        'range_integer': $("#range_field").val(),
-        'range_type': $("#date_range_type_select option:selected").val(),
-        'group_by_field': $("#group_by_select option:selected").val(),
-        'issue_status': $("#issue_status_select option:selected").val()
-      },
-      error: function(jqXHR, textStatus, errorThrown) {
-        return console.log("AJAX Error: " + textStatus);
-      },
-      success: function(data, textStatus, jqXHR) {
-        return console.log("Chart type selected");
-      }
-    });
+  $form.on('submit', function (e) {
+    const name = $('#name_field').val().trim();
+    if (!name) {
+      e.preventDefault();
+      alert("請輸入圖表名稱");
+      return;
+    }
+
+    // 顯示 loading 狀態
+    $optionsContainer.addClass("loading");
+    $form.find('input[type=submit]').prop('disabled', true);
+
+    // 可選：延遲解除 loading（若非 AJAX 提交）
+    setTimeout(function () {
+      $optionsContainer.removeClass("loading");
+      $form.find('input[type=submit]').prop('disabled', false);
+    }, 3000); // 可依實際情況調整
   });
 });

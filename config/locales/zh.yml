@@ -1,35 +1,172 @@
 zh:
-  label_charts: Issue Charts
-  field_chart_type: 图表类型
-  label_month_plural: 月份
-  label_year_plural: 年
-  label_n_days:
-    one: "昨天"
-    other: "过去 %{count} 天"
-  label_n_months:
-    one: "上个月"
-    other: "过去 %{count} 个月"
-  label_n_years:
-    one: "去年"
-    other: "过去 %{count} 年"
-  label_tracker_all: All trackers
+  # ----- Labels -----
+  label_charts: 问题图表
   label_new_chart: 新建图表
+  label_new_public_chart: 新建公开图表
   label_my_charts: 我的图表
-  label_public_charts: 公共图表
+  label_public_charts: 公开图表
+  label_existing_charts: 已建立图表
+  label_chart_settings: 图表设置
+  label_chart_preview: 图表预览
+  label_chart_summary: 图表摘要
+  label_chart_group_summary: 分组统计
+  label_chart_total_issues: 问题总数
+  label_chart_total_hours: 工时总计
+  label_chart_total_estimated: 预估工时总计
+  label_chart_total_spent: 已花费工时总计
+  label_chart_export_csv: 导出 CSV
+  label_chart_export_pdf: 导出 PDF
+  label_chart_loading: 正在加载图表…
+  label_chart_error: 无法显示图表
+  label_project_not_found: 找不到项目
+  label_open_issues_plural: 开启的问题
+  label_closed_issues_plural: 已关闭的问题
+  label_total: 总计
+  label_issue_plural: 问题
+  label_issues_visibility_all: 所有问题
+  label_no_data: 当前没有符合条件的数据
+  label_disabled: 已禁用
+  label_tracker_all: 所有跟踪器
+  label_group_by: 分组依据
+  label_group_by_field: 分组字段
+  label_range: 时间范围
+  label_range_integer: 时间范围（数值）
+  label_range_type: 时间单位
+  label_time_type: 时间类型
+  label_issue_status: 问题状态
+  label_issue_status_filter: 问题状态筛选
+  label_estimated_hours: 预估工时
+  label_spent_time: 已花费时间
+  label_count: 数量
+  label_none: 无分组
+  label_untitled_chart: 未命名图表
+  label_no_status: 无状态
+  label_no_subject: 无标题
+  label_unassigned: 未指派
+  label_no_category: 无类别
+  label_no_custom_value: 无自定义值
+  label_no_priority: 无优先级
+  label_no_author: 无作者
+  label_no_date: 无日期
   label_line_chart: 折线图
-  label_pie_chart: 饼图
-  label_column_chart: 柱形图
+  label_area_chart: 区域图
+  label_column_chart: 柱状图
   label_bar_chart: 条形图
-  label_area_chart: 面积图
-  label_created_vs_closed_issues: 已创建 VS 已关闭
+  label_pie_chart: 饼图
+  label_created_vs_closed_issues: 已创建 vs 已关闭
+  label_created_issues: 已创建的问题
+  label_closed_issues: 已关闭的问题
 
+  # ----- Fields -----
+  field_name: 名称
+  field_chart_type: 图表类型
+  field_tracker_id: 跟踪器
+  field_group_by_field: 分组字段
+  field_group_by_custom_field: 自定义分组字段
+  field_range_integer: 时间范围
+  field_range_type: 时间单位
+  field_issue_status: 问题状态
+  field_time: 时间类型
+  field_is_public: 公开
+  field_category: 类别
+  field_created_on: 创建日期
+  field_id: 编号
+  field_subject: 标题
+  field_status: 状态
+  field_assigned_to: 指派给
+  field_updated_on: 更新时间
+
+  # ----- Chart Types -----
+  value_chart_type_line: line
+  value_chart_type_area: area
+  value_chart_type_column: column
+  value_chart_type_bar: bar
+  value_chart_type_pie: pie
+  value_created_vs_closed_issues: created_vs_closed
+
+  # ----- Time Units -----
+  label_day: 天
+  label_days: 天
+  label_day_plural: 天
+  label_month: 月
+  label_months: 月
+  label_month_plural: 月
+  label_year: 年
+  label_years: 年
+  label_year_plural: 年
+
+  label_n_days:
+    one: 昨天
+    other: 过去 %{count} 天
+  label_n_months:
+    one: 上个月
+    other: 过去 %{count} 个月
+  label_n_years:
+    one: 去年
+    other: 过去 %{count} 年
+
+  value_range_days: days
+  value_range_months: months
+  value_range_years: years
+
+  # ----- Status Filter -----
+  label_status_o: 开启
+  label_status_c: 已关闭
+  label_status_all: 全部
+
+  value_issue_status_open: o
+  value_issue_status_closed: c
+  value_issue_status_all: "*"
+
+  # ----- Time Filter -----
+  value_time_estimated: estimated_hours
+  value_time_spent: spent_hours
+
+  # ----- Buttons -----
+  button_create: 创建
+  button_cancel: 取消
+  button_edit: 编辑
+  button_delete: 删除
+  button_submit: 提交
+
+  # ----- Confirmation -----
+  text_are_you_sure: 确定要删除吗？
+
+  # ----- Notices -----
+  notice_chart_created: 图表已创建
+  notice_chart_updated: 图表已更新
+  notice_chart_deleted: 图表已删除
+
+  # ----- Permissions -----
   permission_view_charts: 查看图表
   permission_create_charts: 创建图表
-  permission_create_public_charts: 创建公共图表
+  permission_create_public_charts: 创建公开图表
   permission_edit_charts: 编辑图表
-  permission_edit_public_charts: 编辑公共图表
-  field_range_integer: :label_in_the_past_days
-  field_issue_status: :label_issue_status
-  field_time: :label_time_tracking
-  field_group_by_field: :field_group_by
-  
+  permission_edit_public_charts: 编辑公开图表
+
+  # ----- Errors -----
+  charts:
+    error_loading_chart: "加载图表 %{name} 时发生错误：%{message}"
+    error_loading_links: "加载图表链接 %{name} 时发生错误：%{message}"
+
+  # ----- Internal Values -----
+  value_tracker_all: "0"
+  value_group_by_status: status
+  value_group_by_priority: priority
+  label_chart_type: 图表类型
+
+  button_export_csv: 导出 CSV
+  button_export_png: 导出 PNG
+  button_edit: 编辑
+  button_delete: 删除
+  button_create: 创建
+  button_cancel: 取消
+  notice_chart_exported: 图表数据已成功导出
+  label_chart_summary: 图表摘要
+  label_group_by: 分组依据
+  label_open_issues_plural: 未关闭
+  label_closed_issues_plural: 已关闭
+  label_total: 总计
+  label_no_data: 无数据
+  label_chart_error: 图表加载失败
+  text_are_you_sure: 您确定要删除此图表吗？
