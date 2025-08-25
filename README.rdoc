@@ -1,19 +1,8 @@
-= ISSUE CHARTS IS DEPRECATED
-issue_charts not compatible with chartkick v3 or greater. Issue_charts is deprecated until it is revised to work with chartkick v3.
+Database reconfiguration is required to support Redmine 6.0.6.
 
-= Issue Charts plug-in
+Installation Steps
+1.bundle install
+2.bundle exec rake redmine:plugins:migrate RAILS_ENV=production
+3.bundle exec rake assets:precompile RAILS_ENV=production
+4.Restart Redmine
 
-This plugin provides the capability to create beautiful charts and graphs for your issues using Chartkick (http://chartkick.com). Create issue visualizations based on standard fields as well as custom fields!
-
-== Installation
-
-* Clone into your plugins folder: <code>git clone https://github.com/masweetman/issue_charts.git</code>
-* Run <code>bundle install</code>
-* Run <code>rake redmine:plugins:migrate RAILS_ENV=production</code>
-* Restart Redmine
-* Set Chart permissions in Redmine Administration
-
-== To use groupdate
-
-* In config/application.rb, set the time zone to utc: <code>config.active_record.default_timezone = :utc</code>
-* Install time zone support: <code>https://github.com/ankane/groupdate#for-mysql</code>
